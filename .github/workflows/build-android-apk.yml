@@ -8,18 +8,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Unzip and Sign APK
+      - name: Unzip and Sign APK v2
         run: |
           ZIP_FILE=$(find . -name "*.zip" | head -n 1)
           mkdir -p extracted
           unzip -o "$ZIP_FILE" -d extracted
           APK=$(find extracted -name "*.apk" | head -n 1)
-          echo "APK=$APK"
-          keytool -genkeypair -v -keystore my.keystore -alias mykey -keyalg RSA -keysize 2048 -validity 10000 -storepass 123456 -keypass 123456 -dname "CN=Test, OU=Test, O=Test, L=Test, ST=Test, C=PK"
-          jarsigner -verbose -sigalg SHA256withRSA -digestalg SHA-256 -keystore my.keystore -storepass 123456 -keypass 123456 "$APK" mykey
+          keytool -genkeypair -keystore my.keystore -alias mykey -keyalg RSA -keysize 2048 -validity 10000 -storepass 123456 -keypass 123456 -dname "CN=Test, OU=Test, O=Test, L=Test, ST=Test, C=PK"
+          BUILD_TOOLS=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -n 1)
+          $BUILD_TOOLS/zipalign -f 4 "$APK" aligned.apk
+          $BUILD_TOOLS/apksigner sign --ks my.keystore --ks-pass pass:123456 --key-pass pass:123456 --out signed.apk aligned.apk
+          $BUILD_TOOLS/apksigner verify signed.apk
           mkdir -p signed
-          cp "$APK" signed/Golden-Spin-3-signed.apk
-          ls -R signed
+          cp signed.apk signed/Golden-Spin-3-signed.apk
       - uses: actions/upload-artifact@v4
         with:
           name: app-debug
