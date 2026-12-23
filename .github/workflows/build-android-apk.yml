@@ -26,7 +26,9 @@ jobs:
 
       - name: Unzip project
         run: |
-          unzip -o golden-spin3.zip -d app
+          ls -la
+          mkdir -p app
+          for f in *.zip; do unzip -o "$f" -d app; done
           ls app
 
       - name: Install and Build
