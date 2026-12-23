@@ -8,13 +8,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Unzip
+      - name: Unzip and Sign APK
         run: |
           ZIP_FILE=$(find . -name "*.zip" | head -n 1)
           mkdir -p extracted
           unzip -o "$ZIP_FILE" -d extracted
-          ls -R extracted
+          APK=$(find extracted -name "*.apk" | head -n 1)
+          echo "APK=$APK"
+          keytool -genkeypair -v -keystore my.keystore -alias mykey -keyalg RSA -keysize 2048 -validity 10000 -storepass 123456 -keypass 123456 -dname "CN=Test, OU=Test, O=Test, L=Test, ST=Test, C=PK"
+          jarsigner -verbose -sigalg SHA256withRSA -digestalg SHA-256 -keystore my.keystore -storepass 123456 -keypass 123456 "$APK" mykey
+          mkdir -p signed
+          cp "$APK" signed/Golden-Spin-3-signed.apk
+          ls -R signed
       - uses: actions/upload-artifact@v4
         with:
           name: app-debug
-          path: extracted/
+          path: signed/
