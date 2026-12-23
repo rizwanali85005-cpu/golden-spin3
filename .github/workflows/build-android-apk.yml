@@ -17,7 +17,11 @@ jobs:
           java-version: '17'
       - name: Build
         run: |
-          APP_DIR=$(dirname $(find . -maxdepth 4 -name "package.json" | head -n 1))
+          ZIP_FILE=$(find . -name "*.zip" | head -n 1)
+          echo "ZIP=$ZIP_FILE"
+          mkdir -p extracted
+          unzip -o "$ZIP_FILE" -d extracted
+          APP_DIR=$(dirname $(find extracted -name "package.json" -not -path "*/node_modules/*" | head -n 1))
           echo "APP_DIR=$APP_DIR"
           cd "$APP_DIR"
           npm install
